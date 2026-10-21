@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Secure, lossless image steganography tool with AES-256-GCM authenticated encryption. Hide and extract secret UTF-8 messages in PNG and BMP images.">
+    <title>StegoVault — Advanced LSB Image Steganography</title>
+    
+    <!-- Google Fonts: Outfit & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Background glow ambient effects -->
+    <div class="ambient-glow glow-1"></div>
+    <div class="ambient-glow glow-2"></div>
+    <div class="ambient-glow glow-3"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="brand-title">StegoVault</h1>
+                    <p class="brand-subtitle">Least Significant Bit (LSB) Steganography • AES-256-GCM</p>
+                </div>
+            </div>
+            
+            <div class="header-badges">
+                <span class="badge badge-success">● Engine Ready</span>
+                <span class="badge badge-neutral">Lossless PNG / BMP</span>
+                <span class="badge badge-crypto">AES-GCM Authenticated</span>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="main-card">
+            <!-- Tabs Navigation -->
+            <nav class="tab-nav" role="tablist">
+                <button class="tab-btn active" id="tabEncodeBtn" role="tab" aria-selected="true" data-tab="encodeSection">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                    <span>Conceal Message (Encode)</span>
+                </button>
+                <button class="tab-btn" id="tabDecodeBtn" role="tab" aria-selected="false" data-tab="decodeSection">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        <line x1="11" y1="8" x2="11" y2="14"></line>
+                        <line x1="8" y1="11" x2="14" y2="11"></line>
+                    </svg>
+                    <span>Extract Message (Decode)</span>
+                </button>
+            </nav>
+
+            <!-- ===================== ENCODE SECTION ===================== -->
+            <section id="encodeSection" class="tab-content active" role="tabpanel">
+                <div class="grid-layout">
+                    <!-- Left: Carrier Image & Capacity -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <span class="step-num">1</span>
+                            <h3>Carrier Image</h3>
+                            <button type="button" class="btn-text" id="useSampleCarrierBtn">Use Sample Image</button>
+                        </div>
+
+                        <div class="dropzone" id="encodeDropzone">
+                            <input type="file" id="encodeFileInput" accept=".png,.bmp" hidden>
+                            <div class="dropzone-empty" id="encodeEmptyState">
+                                <div class="upload-icon">
+                                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                        <polyline points="21 15 16 10 5 21"></polyline>
+                                    </svg>
+                                </div>
+                                <p class="dropzone-text"><strong>Click to browse</strong> or drag and drop image</p>
+                                <p class="dropzone-hint">Supports PNG or BMP (Lossless only, max 32 MB)</p>
+                            </div>
+
+                            <div class="dropzone-preview hidden" id="encodePreviewState">
+                                <img id="encodePreviewImg" alt="Carrier preview">
+                                <div class="preview-overlay">
+                                    <button type="button" class="btn-chip" id="changeCarrierBtn">Change Image</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Image Metadata Cards -->
+                        <div class="meta-grid hidden" id="encodeMetaGrid">
+                            <div class="meta-item">
+                                <span class="meta-label">Dimensions</span>
+                                <span class="meta-val" id="metaDim">-</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Format</span>
+                                <span class="meta-val" id="metaFmt">-</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Raw Channels</span>
+                                <span class="meta-val" id="metaChannels">-</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Usable Capacity</span>
+                                <span class="meta-val highlight" id="metaUsable">-</span>
+                            </div>
+                        </div>
+
+                        <!-- Live Capacity Meter -->
+                        <div class="capacity-meter-box">
+                            <div class="capacity-header">
+                                <span class="capacity-label">Capacity Utilization</span>
+                                <span class="capacity-stat" id="capacityStat">0 / 0 bytes (0%)</span>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-bar" id="capacityProgressBar" style="width: 0%"></div>
+                            </div>
+                            <p class="capacity-warning hidden" id="capacityWarning">⚠️ Message exceeds available carrier capacity!</p>
+                        </div>
+                    </div>
+
+                    <!-- Right: Secret Payload & Security -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <span class="step-num">2</span>
+                            <h3>Secret Message</h3>
+                        </div>
+
+                        <div class="input-group">
+                            <textarea id="secretMessageInput" placeholder="Type or paste your secret UTF-8 message here (Unicode, emoji, and formatting fully supported)..." rows="6"></textarea>
+                            <div class="text-footer">
+                                <span id="messageBytesCount">0 UTF-8 bytes</span>
+                                <button type="button" class="btn-text" id="clearMessageBtn">Clear</button>
+                            </div>
+                        </div>
+
+                        <!-- Password Protection Accordion -->
+                        <div class="security-card">
+                            <div class="security-header">
+                                <label class="switch">
+                                    <input type="checkbox" id="enablePasswordCheck">
+                                    <span class="slider round"></span>
+                                </label>
+                                <div class="security-title">
+                                    <h4>Password Protection</h4>
+                                    <p>Encrypt with AES-256-GCM + scrypt KDF before embedding</p>
+                                </div>
+                            </div>
+
+                            <div class="security-body hidden" id="passwordFields">
+                                <div class="pw-input-wrapper">
+                                    <input type="password" id="encodePasswordInput" placeholder="Enter strong encryption passphrase">
+                                    <button type="button" class="toggle-pw-btn" id="toggleEncodePwBtn" aria-label="Toggle password view">
+                                        👁️
+                                    </button>
+                                </div>
+                                <p class="pw-note">🔒 With encryption enabled, an incorrect password or altered stego-image will completely fail authentication without exposing data.</p>
+                            </div>
+                        </div>
+
+                        <!-- Output Format Choice -->
+                        <div class="format-choice">
+                            <label>Output Format:</label>
+                            <div class="radio-pills">
+                                <label class="radio-pill active">
+                                    <input type="radio" name="outputFormat" value="PNG" checked> PNG (Recommended)
+                                </label>
+                                <label class="radio-pill">
+                                    <input type="radio" name="outputFormat" value="BMP"> BMP
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Action Button -->
+                        <button type="button" class="btn-primary" id="btnRunEncode">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                            </svg>
+                            <span>Embed Secret & Generate Stego-Image</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Result Card (Hidden until encoded) -->
+                <div class="result-card hidden" id="encodeResultCard">
+                    <div class="result-header">
+                        <div class="result-icon success">✓</div>
+                        <div>
+                            <h3>Stego-Image Generated Successfully!</h3>
+                            <p id="encodeResultSummary">Your message has been concealed within the carrier image.</p>
+                        </div>
+                        <a id="downloadStegoLink" class="btn-accent" download="stego_image.png">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            Download Stego-Image
+                        </a>
+                    </div>
+
+                    <div class="visual-comparison-grid">
+                        <div class="comp-box">
+                            <h4>Encoded Stego-Image (Indistinguishable)</h4>
+                            <div class="comp-img-wrapper">
+                                <img id="resultStegoPreview" alt="Stego Output">
+                            </div>
+                        </div>
+                        <div class="comp-box">
+                            <h4>Amplified LSB Difference (64x Enhanced)</h4>
+                            <div class="comp-img-wrapper">
+                                <img id="resultDiffPreview" alt="Pixel difference">
+                            </div>
+                            <p class="diff-caption">Visualizes where payload bits were placed in eligible RGB channels.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================== DECODE SECTION ===================== -->
+            <section id="decodeSection" class="tab-content" role="tabpanel">
+                <div class="grid-layout decode-layout">
+                    <!-- Left: Upload Stego Image -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <span class="step-num">1</span>
+                            <h3>Select Stego-Image</h3>
+                        </div>
+
+                        <div class="dropzone" id="decodeDropzone">
+                            <input type="file" id="decodeFileInput" accept=".png,.bmp" hidden>
+                            <div class="dropzone-empty" id="decodeEmptyState">
+                                <div class="upload-icon decode-accent">
+                                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                    </svg>
+                                </div>
+                                <p class="dropzone-text"><strong>Click to select</strong> stego-image to extract</p>
+                                <p class="dropzone-hint">Compatible with images produced by StegoVault</p>
+                            </div>
+
+                            <div class="dropzone-preview hidden" id="decodePreviewState">
+                                <img id="decodePreviewImg" alt="Stego image preview">
+                                <div class="preview-overlay">
+                                    <button type="button" class="btn-chip" id="changeDecodeImgBtn">Choose Different Image</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Decryption password input -->
+                        <div class="security-card" style="margin-top: 16px;">
+                            <div class="security-title">
+                                <h4>Decryption Passphrase</h4>
+                                <p>Required only if the payload was encrypted with a password</p>
+                            </div>
+                            <div class="pw-input-wrapper" style="margin-top: 10px;">
+                                <input type="password" id="decodePasswordInput" placeholder="Enter passphrase (leave blank if unencrypted)">
+                                <button type="button" class="toggle-pw-btn" id="toggleDecodePwBtn" aria-label="Toggle password view">
+                                    👁️
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Decode Trigger Button -->
+                        <button type="button" class="btn-primary btn-decode" id="btnRunDecode">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                <line x1="11" y1="8" x2="11" y2="14"></line>
+                                <line x1="8" y1="11" x2="14" y2="11"></line>
+                            </svg>
+                            <span>Extract & Recover Hidden Text</span>
+                        </button>
+                    </div>
+
+                    <!-- Right: Extracted Result Display -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <span class="step-num">2</span>
+                            <h3>Recovered Secret Text</h3>
+                            <div class="action-buttons-group">
+                                <button type="button" class="btn-text" id="copyDecodedBtn" disabled>📋 Copy to Clipboard</button>
+                                <button type="button" class="btn-text" id="downloadDecodedBtn" disabled>💾 Save as .txt</button>
+                            </div>
+                        </div>
+
+                        <div class="recovered-text-container" id="recoveredContainer">
+                            <div class="placeholder-state" id="decodePlaceholder">
+                                <div class="placeholder-icon">🔍</div>
+                                <p>No hidden message extracted yet.</p>
+                                <span>Upload an encoded image and click Extract to reveal the secret payload.</span>
+                            </div>
+                            <textarea id="recoveredMessageOutput" class="hidden" readonly></textarea>
+                        </div>
+
+                        <div class="decode-stats-box hidden" id="decodeStatsBox">
+                            <div class="stat-pill">
+                                <span>Size:</span>
+                                <strong id="decodeBytesStat">0 bytes</strong>
+                            </div>
+                            <div class="stat-pill">
+                                <span>Status:</span>
+                                <strong class="text-success" id="decodeAuthStat">Authenticated & Verified</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Built strictly for authorized learning, cybersecurity laboratories, and educational privacy research.</p>
+            <p class="footer-note">LSB encoding operates losslessly on PNG and BMP. Never compress stego-images with lossy JPEG algorithms.</p>
+        </footer>
+    </div>
+
+    <!-- Notification Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Custom JavaScript -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
